@@ -26,7 +26,6 @@
       color: var(--text);
       padding-bottom: 84px;
     }
-    /* 密碼鎖畫面 */
     #lock-screen {
       min-height: 100vh;
       display: flex;
@@ -68,9 +67,8 @@
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-    .err-msg { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
+    .err-msg { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; line-height: 1.45; }
 
-    /* 主畫面 */
     #app-screen { display: none; }
     .topbar {
       position: sticky;
@@ -97,7 +95,6 @@
     }
     .container { padding: 14px 16px; max-width: 640px; margin: 0 auto; }
 
-    /* KPI 網格 */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -122,7 +119,6 @@
       align-items: center;
     }
 
-    /* 卡片 */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -144,7 +140,26 @@
     .badge-normal { background: var(--primary-soft); color: var(--primary); }
     .meta { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
 
-    /* 篩選列 */
+    .new-contact-box {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .new-contact-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+    .dup-hint {
+      font-size: 12px;
+      color: var(--warn);
+      margin-top: 5px;
+      min-height: 16px;
+    }
+
     .filter-row {
       display: flex;
       gap: 6px;
@@ -168,7 +183,6 @@
       border-color: var(--primary);
     }
 
-    /* 底部導覽 */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -191,7 +205,6 @@
     }
     .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
 
-    /* Modal 詳情 */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -216,7 +229,6 @@
 </head>
 <body>
 
-  <!-- 密碼鎖畫面 -->
   <div id="lock-screen">
     <div class="lock-card">
       <h1>專屬名單跟進系統</h1>
@@ -234,7 +246,6 @@
     </div>
   </div>
 
-  <!-- 主系統畫面 -->
   <div id="app-screen">
     <div class="topbar">
       <div class="topbar-title" id="header-title">跟進儀表板</div>
@@ -245,7 +256,6 @@
     </div>
 
     <div class="container">
-      <!-- 分頁 1：儀表板 -->
       <section id="tab-dashboard">
         <div id="kpi-grid" class="kpi-grid"></div>
         <div class="section-title">
@@ -255,7 +265,6 @@
         <div id="reminder-list"></div>
       </section>
 
-      <!-- 分頁 2：名單總覽 -->
       <section id="tab-contacts" class="hidden">
         <div class="field">
           <input id="search-input" type="search" placeholder="搜尋姓名、身分、動機或切入點..." oninput="renderContacts()" />
@@ -270,14 +279,59 @@
         <div id="contacts-list"></div>
       </section>
 
-      <!-- 分頁 3：新增互動 -->
       <section id="tab-log" class="hidden">
         <div class="card">
           <form id="interaction-form" onsubmit="submitInteraction(event)">
             <div class="field">
               <label for="log-name">夥伴／朋友姓名 *</label>
-              <select id="log-name" required></select>
+              <select id="log-name" required onchange="onNameSelectChange()"></select>
             </div>
+
+            <!-- 新增名單對象欄位區 -->
+            <div id="new-contact-fields" class="new-contact-box hidden">
+              <div class="new-contact-title">新增名單對象（將同步寫入「跟進總覽表」）</div>
+              <div class="field">
+                <label for="new-contact-name">新對象姓名 *</label>
+                <input id="new-contact-name" type="text" placeholder="例如：王小明" oninput="checkDuplicateName()" />
+                <div id="dup-name-hint" class="dup-hint"></div>
+              </div>
+              <div class="field">
+                <label for="new-contact-role">身分</label>
+                <select id="new-contact-role">
+                  <option value="潛在名單">潛在名單</option>
+                  <option value="產品使用者">產品使用者</option>
+                  <option value="愛用會員">愛用會員</option>
+                  <option value="事業夥伴">事業夥伴</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="new-contact-tier">分級</label>
+                <select id="new-contact-tier">
+                  <option value="C級（觀察）">C級（觀察）</option>
+                  <option value="B級（潛力）">B級（潛力）</option>
+                  <option value="A級（重點）">A級（重點）</option>
+                  <option value="S級（核心）">S級（核心）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="new-contact-stage">目前階段</label>
+                <select id="new-contact-stage">
+                  <option value="名單建立">名單建立</option>
+                  <option value="需求探索">需求探索</option>
+                  <option value="產品體驗">產品體驗</option>
+                  <option value="跟進啟動">跟進啟動</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="new-contact-entry">切入點</label>
+                <input id="new-contact-entry" type="text" placeholder="例如：健康管理/營養調理、全盤事業" />
+              </div>
+              <div class="field">
+                <label for="new-contact-motivation">核心動機</label>
+                <input id="new-contact-motivation" type="text" placeholder="例如：變健康、增加被動收入" />
+              </div>
+            </div>
+
             <div class="field">
               <label for="log-date">互動日期 *</label>
               <input id="log-date" type="date" required />
@@ -314,7 +368,6 @@
       </section>
     </div>
 
-    <!-- 底部導覽列 -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard', this)">儀表板</button>
       <button class="nav-btn" data-tab="contacts" onclick="switchTab('contacts', this)">名單總覽</button>
@@ -322,7 +375,6 @@
     </nav>
   </div>
 
-  <!-- 詳情 Modal -->
   <div id="detail-modal" class="modal-backdrop" onclick="closeModal(event)">
     <div class="modal-sheet" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -337,7 +389,8 @@
   </div>
 
   <script>
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxRZmsuOaDJvSTaghjlEPlGvYB1Ces4t3au_Pn9PfZUgdZs3jk1jhvxV3Wzub2FNXBk/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
+    const NEW_CONTACT_OPTION_VALUE = '__NEW_CONTACT__';
     const STORAGE_KEYS = {
       URL: 'crm_partner_gas_url',
       CODE: 'crm_partner_passcode'
@@ -529,10 +582,55 @@
       `).join('');
     }
 
-    function populateNameSelect() {
+    function populateNameSelect(preferredName) {
       const select = document.getElementById('log-name');
       const names = (state.data.contacts || []).map(c => c.name).filter(Boolean);
-      select.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      const optionsHtml = [
+        `<option value="${NEW_CONTACT_OPTION_VALUE}">＋ 新增名單對象</option>`,
+        ...names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`)
+      ].join('');
+      select.innerHTML = optionsHtml;
+
+      if (preferredName && names.includes(preferredName)) {
+        select.value = preferredName;
+      } else if (names.length > 0) {
+        select.value = names[0];
+      } else {
+        select.value = NEW_CONTACT_OPTION_VALUE;
+      }
+      onNameSelectChange();
+    }
+
+    function onNameSelectChange() {
+      const select = document.getElementById('log-name');
+      const isNew = select.value === NEW_CONTACT_OPTION_VALUE;
+      const box = document.getElementById('new-contact-fields');
+      const nameInput = document.getElementById('new-contact-name');
+
+      box.classList.toggle('hidden', !isNew);
+      nameInput.required = isNew;
+      if (isNew) {
+        checkDuplicateName();
+      } else {
+        document.getElementById('dup-name-hint').textContent = '';
+      }
+    }
+
+    function checkDuplicateName() {
+      const inputVal = document.getElementById('new-contact-name').value.trim();
+      const hintEl = document.getElementById('dup-name-hint');
+      if (!inputVal) {
+        hintEl.textContent = '';
+        return;
+      }
+      const existingNames = (state.data.contacts || []).map(c => c.name).filter(Boolean);
+      const exact = existingNames.find(n => n === inputVal);
+      if (exact) {
+        hintEl.textContent = `提醒：總覽表已有「${exact}」，送出後將直接更新該筆資料而不會重複建列。`;
+        return;
+      }
+      const similar = existingNames.filter(n => n.includes(inputVal) || inputVal.includes(n)).slice(0, 3);
+      hintEl.textContent = similar.length ? `提示：總覽表有相似姓名「${similar.join('、')}」，請確認是否為不同人。` : '';
     }
 
     function openContactModal(name) {
@@ -569,7 +667,7 @@
 
     function quickLogForCurrentContact() {
       if (!state.selectedContact) return;
-      document.getElementById('log-name').value = state.selectedContact.name;
+      populateNameSelect(state.selectedContact.name);
       closeModal();
       const logNav = document.querySelector('.nav-btn[data-tab="log"]');
       switchTab('log', logNav);
@@ -579,15 +677,37 @@
       ev.preventDefault();
       const btn = document.getElementById('save-log-btn');
       const msgEl = document.getElementById('form-msg');
+      const selectedVal = document.getElementById('log-name').value;
+      const isNewContact = selectedVal === NEW_CONTACT_OPTION_VALUE;
+
+      const targetName = isNewContact
+        ? document.getElementById('new-contact-name').value.trim()
+        : selectedVal;
+
+      if (!targetName) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = '請輸入新對象姓名';
+        return;
+      }
+
       btn.disabled = true;
       msgEl.style.color = 'var(--muted)';
       msgEl.textContent = '儲存並同步至試算表中...';
 
+      const newContactPayload = isNewContact ? {
+        role: document.getElementById('new-contact-role').value,
+        tier: document.getElementById('new-contact-tier').value,
+        stage: document.getElementById('new-contact-stage').value,
+        entryPoint: document.getElementById('new-contact-entry').value.trim(),
+        motivation: document.getElementById('new-contact-motivation').value.trim()
+      } : null;
+
       const payload = {
         code: state.code,
         action: 'addInteraction',
+        newContact: newContactPayload,
         entry: {
-          name: document.getElementById('log-name').value,
+          name: targetName,
           date: document.getElementById('log-date').value,
           method: document.getElementById('log-method').value,
           summary: document.getElementById('log-summary').value.trim(),
@@ -608,12 +728,21 @@
 
         state.data = json.data;
         renderAll();
+        populateNameSelect(targetName);
+
+        document.getElementById('new-contact-name').value = '';
+        document.getElementById('new-contact-entry').value = '';
+        document.getElementById('new-contact-motivation').value = '';
+        document.getElementById('dup-name-hint').textContent = '';
         document.getElementById('log-summary').value = '';
         document.getElementById('log-feedback').value = '';
         document.getElementById('log-next-action').value = '';
         document.getElementById('log-next-date').value = '';
+
         msgEl.style.color = '#15803d';
-        msgEl.textContent = '已寫入「互動日誌」並同步更新「跟進總覽表」！';
+        msgEl.textContent = json.result && json.result.createdNewContact
+          ? `已新增名單「${targetName}」至跟進總覽表，並寫入互動日誌！`
+          : '已寫入「互動日誌」並同步更新「跟進總覽表」！';
       } catch (err) {
         msgEl.style.color = 'var(--danger)';
         msgEl.textContent = err.message || '送出時發生錯誤';
