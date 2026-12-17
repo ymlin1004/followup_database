@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>專屬名單跟進小幫手</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    /* 密碼鎖畫面 */
+    #lock-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 28px 22px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .lock-card h1 { font-size: 20px; margin: 0 0 8px; }
+    .lock-card p { font-size: 14px; color: var(--muted); margin: 0 0 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .err-msg { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+    /* 主畫面 */
+    #app-screen { display: none; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar-title { font-size: 17px; font-weight: 700; }
+    .topbar-actions { display: flex; gap: 8px; }
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .container { padding: 14px 16px; max-width: 640px; margin: 0 auto; }
+
+    /* KPI 網格 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--primary); }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 18px 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 卡片 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .name { font-size: 16px; font-weight: 700; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-overdue { background: var(--danger-soft); color: var(--danger); }
+    .badge-soon { background: var(--warn-soft); color: var(--warn); }
+    .badge-normal { background: var(--primary-soft); color: var(--primary); }
+    .meta { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+    /* 篩選列 */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 底部導覽 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 20;
+    }
+    .nav-btn {
+      padding: 10px 4px 12px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+
+    /* Modal 詳情 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 30;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--card);
+      border-radius: 18px 18px 0 0;
+      padding: 20px 18px 32px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 密碼鎖畫面 -->
+  <div id="lock-screen">
+    <div class="lock-card">
+      <h1>專屬名單跟進系統</h1>
+      <p>請輸入專屬密碼解鎖你的名單與互動紀錄。</p>
+      <div class="field">
+        <label for="gas-url-input">後端 API 網址（GAS Web App）</label>
+        <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label for="passcode-input">專屬密碼</label>
+        <input id="passcode-input" type="password" placeholder="請輸入密碼" autocomplete="current-password" />
+      </div>
+      <button id="unlock-btn" class="btn btn-primary" onclick="handleUnlock()">解鎖進入</button>
+      <div id="lock-err" class="err-msg"></div>
+    </div>
+  </div>
+
+  <!-- 主系統畫面 -->
+  <div id="app-screen">
+    <div class="topbar">
+      <div class="topbar-title" id="header-title">跟進儀表板</div>
+      <div class="topbar-actions">
+        <button class="chip-btn" onclick="refreshData()">重新整理</button>
+        <button class="chip-btn" onclick="lockSystem()">鎖定</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- 分頁 1：儀表板 -->
+      <section id="tab-dashboard">
+        <div id="kpi-grid" class="kpi-grid"></div>
+        <div class="section-title">
+          <span>逾期與即將到期跟進</span>
+          <span id="reminder-count" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+        <div id="reminder-list"></div>
+      </section>
+
+      <!-- 分頁 2：名單總覽 -->
+      <section id="tab-contacts" class="hidden">
+        <div class="field">
+          <input id="search-input" type="search" placeholder="搜尋姓名、身分、動機或切入點..." oninput="renderContacts()" />
+        </div>
+        <div class="filter-row" id="tier-filters">
+          <button class="filter-pill active" data-tier="ALL" onclick="setTierFilter('ALL', this)">全部</button>
+          <button class="filter-pill" data-tier="S級" onclick="setTierFilter('S級', this)">S級</button>
+          <button class="filter-pill" data-tier="A級" onclick="setTierFilter('A級', this)">A級</button>
+          <button class="filter-pill" data-tier="B級" onclick="setTierFilter('B級', this)">B級</button>
+          <button class="filter-pill" data-tier="C級" onclick="setTierFilter('C級', this)">C級</button>
+        </div>
+        <div id="contacts-list"></div>
+      </section>
+
+      <!-- 分頁 3：新增互動 -->
+      <section id="tab-log" class="hidden">
+        <div class="card">
+          <form id="interaction-form" onsubmit="submitInteraction(event)">
+            <div class="field">
+              <label for="log-name">夥伴／朋友姓名 *</label>
+              <select id="log-name" required></select>
+            </div>
+            <div class="field">
+              <label for="log-date">互動日期 *</label>
+              <input id="log-date" type="date" required />
+            </div>
+            <div class="field">
+              <label for="log-method">互動方式 *</label>
+              <select id="log-method" required>
+                <option value="LINE/FB">LINE/FB</option>
+                <option value="實體面談">實體面談</option>
+                <option value="線上會議">線上會議</option>
+                <option value="電話">電話</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="log-summary">本次互動摘要 *</label>
+              <textarea id="log-summary" required placeholder="記錄聊了什麼、分享了什麼資訊..."></textarea>
+            </div>
+            <div class="field">
+              <label for="log-feedback">對方回饋／卡點</label>
+              <textarea id="log-feedback" placeholder="對方的想法、顧慮或目前卡點..."></textarea>
+            </div>
+            <div class="field">
+              <label for="log-next-action">下一步行動</label>
+              <input id="log-next-action" type="text" placeholder="例如：約本週五線上對焦、提供產品資訊" />
+            </div>
+            <div class="field">
+              <label for="log-next-date">下次跟進日</label>
+              <input id="log-next-date" type="date" />
+            </div>
+            <button id="save-log-btn" type="submit" class="btn btn-primary">儲存並同步總覽表</button>
+            <div id="form-msg" class="err-msg"></div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- 底部導覽列 -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard', this)">儀表板</button>
+      <button class="nav-btn" data-tab="contacts" onclick="switchTab('contacts', this)">名單總覽</button>
+      <button class="nav-btn" data-tab="log" onclick="switchTab('log', this)">新增互動</button>
+    </nav>
+  </div>
+
+  <!-- 詳情 Modal -->
+  <div id="detail-modal" class="modal-backdrop" onclick="closeModal(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="modal-name" style="margin:0;font-size:19px;"></h2>
+        <button class="chip-btn" onclick="closeModal()">關閉</button>
+      </div>
+      <div id="modal-body" class="meta" style="font-size:14px;"></div>
+      <div style="margin-top:16px;">
+        <button class="btn btn-primary" onclick="quickLogForCurrentContact()">為這位夥伴新增互動</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxRZmsuOaDJvSTaghjlEPlGvYB1Ces4t3au_Pn9PfZUgdZs3jk1jhvxV3Wzub2FNXBk/exec';
+    const STORAGE_KEYS = {
+      URL: 'crm_partner_gas_url',
+      CODE: 'crm_partner_passcode'
+    };
+
+    let state = {
+      url: localStorage.getItem(STORAGE_KEYS.URL) || DEFAULT_GAS_URL,
+      code: localStorage.getItem(STORAGE_KEYS.CODE) || '',
+      data: { kpis: [], contacts: [], logs: [] },
+      tierFilter: 'ALL',
+      selectedContact: null
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('gas-url-input').value = state.url;
+      document.getElementById('log-date').value = new Date().toISOString().slice(0, 10);
+      if (state.code && state.url && !state.url.includes('YOUR_DEPLOYMENT_ID')) {
+        document.getElementById('passcode-input').value = state.code;
+        fetchDatabase(true);
+      }
+    });
+
+    async function handleUnlock() {
+      const urlInput = document.getElementById('gas-url-input').value.trim();
+      const codeInput = document.getElementById('passcode-input').value.trim();
+      const errEl = document.getElementById('lock-err');
+      errEl.textContent = '';
+
+      if (!urlInput || !urlInput.startsWith('https://')) {
+        errEl.textContent = '請輸入有效的 GAS Web App 網址（https://...）';
+        return;
+      }
+      if (!codeInput) {
+        errEl.textContent = '請輸入專屬密碼';
+        return;
+      }
+
+      state.url = urlInput;
+      state.code = codeInput;
+      await fetchDatabase(false);
+    }
+
+    async function fetchDatabase(silent) {
+      const btn = document.getElementById('unlock-btn');
+      const errEl = document.getElementById('lock-err');
+      if (btn) btn.disabled = true;
+      if (!silent && errEl) errEl.textContent = '驗證並載入資料中...';
+
+      try {
+        const endpoint = `${state.url}?code=${encodeURIComponent(state.code)}`;
+        const res = await fetch(endpoint);
+        const json = await res.json();
+        if (!json.ok) {
+          throw new Error(json.error || '驗證失敗');
+        }
+
+        localStorage.setItem(STORAGE_KEYS.URL, state.url);
+        localStorage.setItem(STORAGE_KEYS.CODE, state.code);
+        state.data = json.data;
+
+        document.getElementById('lock-screen').style.display = 'none';
+        document.getElementById('app-screen').style.display = 'block';
+        renderAll();
+      } catch (err) {
+        if (errEl) errEl.textContent = err.message || '無法連線至後端';
+        if (silent) {
+          document.getElementById('lock-screen').style.display = 'flex';
+          document.getElementById('app-screen').style.display = 'none';
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function refreshData() {
+      fetchDatabase(true);
+    }
+
+    function lockSystem() {
+      localStorage.removeItem(STORAGE_KEYS.CODE);
+      state.code = '';
+      document.getElementById('passcode-input').value = '';
+      document.getElementById('app-screen').style.display = 'none';
+      document.getElementById('lock-screen').style.display = 'flex';
+    }
+
+    function switchTab(tabName, btnEl) {
+      ['dashboard', 'contacts', 'log'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      const titles = {
+        dashboard: '跟進儀表板',
+        contacts: '名單總覽',
+        log: '新增互動紀錄'
+      };
+      document.getElementById('header-title').textContent = titles[tabName] || '名單跟進';
+    }
+
+    function setTierFilter(tier, el) {
+      state.tierFilter = tier;
+      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderContacts();
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderContacts();
+      populateNameSelect();
+    }
+
+    function renderDashboard() {
+      const kpiGrid = document.getElementById('kpi-grid');
+      const kpis = state.data.kpis || [];
+      kpiGrid.innerHTML = kpis.map(k => `
+        <div class="kpi-box">
+          <div class="kpi-label">${escapeHtml(k.label)}</div>
+          <div class="kpi-val">${escapeHtml(String(k.value ?? 0))}</div>
+        </div>
+      `).join('');
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const reminders = (state.data.contacts || [])
+        .filter(c => c.nextDate)
+        .map(c => {
+          const isOverdue = c.nextDate < todayStr;
+          const isDueSoon = !isOverdue && c.nextDate <= addDaysStr(todayStr, 5);
+          return { ...c, isOverdue, isDueSoon };
+        })
+        .filter(c => c.isOverdue || c.isDueSoon)
+        .sort((a, b) => a.nextDate.localeCompare(b.nextDate));
+
+      document.getElementById('reminder-count').textContent = `共 ${reminders.length} 位`;
+      const listEl = document.getElementById('reminder-list');
+      if (!reminders.length) {
+        listEl.innerHTML = '<div class="card"><div class="meta">目前沒有逾期或 5 天內到期的跟進提醒。</div></div>';
+        return;
+      }
+
+      listEl.innerHTML = reminders.map(c => {
+        const badgeClass = c.isOverdue ? 'badge-overdue' : 'badge-soon';
+        const badgeText = c.isOverdue ? '已逾期' : '即將到期';
+        return `
+          <div class="card" onclick="openContactModal('${escapeJs(c.name)}')">
+            <div class="card-top">
+              <span class="name">${escapeHtml(c.name)}</span>
+              <span class="badge ${badgeClass}">${badgeText} · ${escapeHtml(c.nextDate)}</span>
+            </div>
+            <div class="meta">
+              ${escapeHtml(c.role || '')} ${c.tier ? '｜' + escapeHtml(c.tier) : ''} ${c.stage ? '｜' + escapeHtml(c.stage) : ''}<br/>
+              下一步：${escapeHtml(c.nextAction || '待確認')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderContacts() {
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const filtered = (state.data.contacts || []).filter(c => {
+        const tierMatch = state.tierFilter === 'ALL' || String(c.tier || '').includes(state.tierFilter);
+        if (!tierMatch) return false;
+        if (!q) return true;
+        const blob = `${c.name} ${c.role} ${c.tier} ${c.stage} ${c.motivation} ${c.entryPoint} ${c.info}`.toLowerCase();
+        return blob.includes(q);
+      });
+
+      const listEl = document.getElementById('contacts-list');
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="card"><div class="meta">查無符合條件的名單。</div></div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => `
+        <div class="card" onclick="openContactModal('${escapeJs(c.name)}')">
+          <div class="card-top">
+            <span class="name">${escapeHtml(c.name)}</span>
+            <span class="badge badge-normal">${escapeHtml(c.tier || '未分級')}</span>
+          </div>
+          <div class="meta">
+            ${escapeHtml(c.role || '')} ${c.rank ? '｜位階：' + escapeHtml(c.rank) : ''} ${c.stage ? '｜' + escapeHtml(c.stage) : ''}<br/>
+            ${c.motivation ? '動機：' + escapeHtml(c.motivation) + '<br/>' : ''}
+            ${c.nextDate ? '下次跟進：' + escapeHtml(c.nextDate) + (c.nextAction ? '（' + escapeHtml(c.nextAction) + '）' : '') : '尚未設定下次跟進日'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function populateNameSelect() {
+      const select = document.getElementById('log-name');
+      const names = (state.data.contacts || []).map(c => c.name).filter(Boolean);
+      select.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    }
+
+    function openContactModal(name) {
+      const c = (state.data.contacts || []).find(item => item.name === name);
+      if (!c) return;
+      state.selectedContact = c;
+      document.getElementById('modal-name').textContent = c.name;
+
+      const personLogs = (state.data.logs || []).filter(l => l.name === name).slice(0, 5);
+      const logsHtml = personLogs.length
+        ? personLogs.map(l => `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
+            <strong>${escapeHtml(l.date)}（${escapeHtml(l.method)}）</strong><br/>
+            ${escapeHtml(l.summary)}
+            ${l.feedback ? '<br/><span style="color:var(--warn);">回饋／卡點：' + escapeHtml(l.feedback) + '</span>' : ''}
+          </div>`).join('')
+        : '<div style="margin-top:6px;">尚無近期互動紀錄</div>';
+
+      document.getElementById('modal-body').innerHTML = `
+        <div><strong>身分：</strong>${escapeHtml(c.role || '-')} <strong>分級：</strong>${escapeHtml(c.tier || '-')} <strong>位階：</strong>${escapeHtml(c.rank || '-')}</div>
+        <div><strong>目前階段：</strong>${escapeHtml(c.stage || '-')} <strong>切入點：</strong>${escapeHtml(c.entryPoint || '-')}</div>
+        <div><strong>個人 BV：</strong>${Number(c.personalBv || 0).toLocaleString()} <strong>小組總 BV：</strong>${Number(c.groupBv || 0).toLocaleString()}</div>
+        <div><strong>核心動機：</strong>${escapeHtml(c.motivation || '-')}</div>
+        <div><strong>基本資料：</strong>${escapeHtml(c.info || '-')}</div>
+        <div><strong>下次跟進：</strong>${escapeHtml(c.nextDate || '-')} ${c.nextAction ? '－ ' + escapeHtml(c.nextAction) : ''}</div>
+        <div style="margin-top:12px;"><strong>最近互動紀錄：</strong>${logsHtml}</div>
+      `;
+      document.getElementById('detail-modal').classList.add('open');
+    }
+
+    function closeModal(ev) {
+      if (ev && ev.target !== document.getElementById('detail-modal')) return;
+      document.getElementById('detail-modal').classList.remove('open');
+    }
+
+    function quickLogForCurrentContact() {
+      if (!state.selectedContact) return;
+      document.getElementById('log-name').value = state.selectedContact.name;
+      closeModal();
+      const logNav = document.querySelector('.nav-btn[data-tab="log"]');
+      switchTab('log', logNav);
+    }
+
+    async function submitInteraction(ev) {
+      ev.preventDefault();
+      const btn = document.getElementById('save-log-btn');
+      const msgEl = document.getElementById('form-msg');
+      btn.disabled = true;
+      msgEl.style.color = 'var(--muted)';
+      msgEl.textContent = '儲存並同步至試算表中...';
+
+      const payload = {
+        code: state.code,
+        action: 'addInteraction',
+        entry: {
+          name: document.getElementById('log-name').value,
+          date: document.getElementById('log-date').value,
+          method: document.getElementById('log-method').value,
+          summary: document.getElementById('log-summary').value.trim(),
+          feedback: document.getElementById('log-feedback').value.trim(),
+          nextAction: document.getElementById('log-next-action').value.trim(),
+          nextDate: document.getElementById('log-next-date').value
+        }
+      };
+
+      try {
+        const res = await fetch(state.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || '儲存失敗');
+
+        state.data = json.data;
+        renderAll();
+        document.getElementById('log-summary').value = '';
+        document.getElementById('log-feedback').value = '';
+        document.getElementById('log-next-action').value = '';
+        document.getElementById('log-next-date').value = '';
+        msgEl.style.color = '#15803d';
+        msgEl.textContent = '已寫入「互動日誌」並同步更新「跟進總覽表」！';
+      } catch (err) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = err.message || '送出時發生錯誤';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function addDaysStr(baseDateStr, days) {
+      const d = new Date(baseDateStr + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
