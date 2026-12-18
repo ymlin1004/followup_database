@@ -459,9 +459,9 @@
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--muted);
-      padding: 7px 14px;
+      padding: 7px 11px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
@@ -702,11 +702,11 @@
           <input id="search-input" type="search" placeholder="搜尋姓名、身分、動機或切入點..." oninput="renderContacts()" />
         </div>
         <div class="filter-row" id="tier-filters">
-          <button class="filter-pill active" data-tier="ALL" onclick="setTierFilter('ALL', this)">全部</button>
-          <button class="filter-pill" data-tier="S級" onclick="setTierFilter('S級', this)">S級</button>
-          <button class="filter-pill" data-tier="A級" onclick="setTierFilter('A級', this)">A級</button>
-          <button class="filter-pill" data-tier="B級" onclick="setTierFilter('B級', this)">B級</button>
-          <button class="filter-pill" data-tier="C級" onclick="setTierFilter('C級', this)">C級</button>
+          <button class="filter-pill active" data-tier="ALL" onclick="setTierFilter('ALL', this)">全部 (0)</button>
+          <button class="filter-pill" data-tier="S級" onclick="setTierFilter('S級', this)">S級 (0)</button>
+          <button class="filter-pill" data-tier="A級" onclick="setTierFilter('A級', this)">A級 (0)</button>
+          <button class="filter-pill" data-tier="B級" onclick="setTierFilter('B級', this)">B級 (0)</button>
+          <button class="filter-pill" data-tier="C級" onclick="setTierFilter('C級', this)">C級 (0)</button>
         </div>
         <div id="contacts-list"></div>
       </section>
@@ -817,7 +817,6 @@
     </nav>
   </div>
 
-  <!-- 詳情 Modal（支援直接修改身分／分級／目前階段） -->
   <div id="detail-modal" class="modal-backdrop" onclick="closeModal(event)">
     <div class="modal-sheet" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
@@ -961,8 +960,27 @@
       renderContacts();
     }
 
+    function updateTierFilterCounts() {
+      const contacts = state.data.contacts || [];
+      const counts = {
+        ALL: contacts.length,
+        'S級': contacts.filter(c => String(c.tier || '').includes('S級')).length,
+        'A級': contacts.filter(c => String(c.tier || '').includes('A級')).length,
+        'B級': contacts.filter(c => String(c.tier || '').includes('B級')).length,
+        'C級': contacts.filter(c => String(c.tier || '').includes('C級')).length
+      };
+
+      document.querySelectorAll('#tier-filters .filter-pill').forEach(btn => {
+        const tier = btn.getAttribute('data-tier');
+        const label = tier === 'ALL' ? '全部' : tier;
+        const count = counts[tier] ?? 0;
+        btn.textContent = `${label} (${count})`;
+      });
+    }
+
     function renderAll() {
       renderDashboard();
+      updateTierFilterCounts();
       renderContacts();
       populateNameSelect();
       if (state.data.serverTime) {
