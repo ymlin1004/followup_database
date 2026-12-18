@@ -89,6 +89,7 @@
     .field {
       margin-bottom: 16px;
       text-align: left;
+      min-width: 0;
     }
 
     .field label {
@@ -101,6 +102,8 @@
 
     .field input, .field select, .field textarea {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 11px 14px;
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -235,10 +238,17 @@
       align-items: center;
       gap: 5px;
       box-shadow: var(--shadow-sm);
+      white-space: nowrap;
     }
 
     .chip-btn:active {
       background: #F4EFE6;
+    }
+
+    .container {
+      padding: 14px 16px;
+      max-width: 640px;
+      margin: 0 auto;
     }
 
     .hero-card {
@@ -581,6 +591,13 @@
       animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    .modal-sheet .field input,
+    .modal-sheet .field select,
+    .modal-sheet .field textarea {
+      max-width: 100%;
+      min-width: 0;
+    }
+
     @keyframes slideUp {
       from { transform: translateY(100%); }
       to { transform: translateY(0); }
@@ -599,6 +616,12 @@
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
       margin-top: 8px;
+    }
+
+    .log-item {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
     }
 
     .toast-msg {
@@ -817,7 +840,7 @@
     </nav>
   </div>
 
-  <!-- 詳情 Modal（支援修改身分／分級／階段＋核心動機／基本資料／下次跟進／下一步） -->
+  <!-- 詳情 Modal -->
   <div id="detail-modal" class="modal-backdrop" onclick="closeModal(event)">
     <div class="modal-sheet" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
@@ -1180,13 +1203,41 @@
 
       const personLogs = (state.data.logs || []).filter(l => l.name === name).slice(0, 5);
       const logsHtml = personLogs.length
-        ? personLogs.map(l => `
-            <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
-              <div style="font-weight:700;color:var(--primary-dark);">${escapeHtml(l.date)}（${escapeHtml(l.method)}）</div>
-              <div style="margin-top:4px;color:var(--text);">${escapeHtml(l.summary)}</div>
-              ${l.feedback ? `<div style="margin-top:4px;color:var(--danger);font-size:12px;">卡點/回饋：${escapeHtml(l.feedback)}</div>` : ''}
-            </div>
-          `).join('')
+        ? personLogs.map((l, idx) => {
+            const r = Number(l.rowIndex || 0);
+            const editBtn = r > 0
+              ? `<button type="button" class="chip-btn" onclick="toggleEditLog(${r})">編輯</button>`
+              : `<span style="font-size:11px;color:var(--muted);">需更新後端列號</span>`;
+            return `
+              <div class="log-item" data-row="${r}" data-idx="${idx}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div style="font-weight:700;color:var(--primary-dark);">${escapeHtml(l.date)}（${escapeHtml(l.method)}）</div>
+                  ${editBtn}
+                </div>
+                <div id="log-view-${r}">
+                  <div style="margin-top:4px;color:var(--text);">${escapeHtml(l.summary)}</div>
+                  ${l.feedback ? `<div style="margin-top:4px;color:var(--danger);font-size:12px;">卡點/回饋：${escapeHtml(l.feedback)}</div>` : ''}
+                  ${l.nextAction || l.nextDate ? `<div style="margin-top:4px;color:var(--muted);font-size:12px;">下次：${escapeHtml(l.nextDate || '-')} ${escapeHtml(l.nextAction || '')}</div>` : ''}
+                </div>
+                <div id="log-edit-${r}" class="hidden" style="margin-top:8px;">
+                  <div class="edit-grid">
+                    <div class="field" style="margin-bottom:8px;"><label>日期</label><input id="ed-date-${r}" type="text" value="${escapeHtml(l.date)}" /></div>
+                    <div class="field" style="margin-bottom:8px;"><label>方式</label><input id="ed-method-${r}" type="text" value="${escapeHtml(l.method)}" /></div>
+                  </div>
+                  <div class="field" style="margin-bottom:8px;"><label>摘要</label><textarea id="ed-summary-${r}">${escapeHtml(l.summary)}</textarea></div>
+                  <div class="field" style="margin-bottom:8px;"><label>卡點／回饋</label><input id="ed-feedback-${r}" type="text" value="${escapeHtml(l.feedback)}" /></div>
+                  <div class="edit-grid">
+                    <div class="field" style="margin-bottom:8px;"><label>下次跟進日</label><input id="ed-next-date-${r}" type="text" value="${escapeHtml(l.nextDate)}" /></div>
+                    <div class="field" style="margin-bottom:8px;"><label>下一步行動</label><input id="ed-next-action-${r}" type="text" value="${escapeHtml(l.nextAction)}" /></div>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <button type="button" class="btn btn-secondary" onclick="saveEditedLog(${r}, '${escapeJs(name)}')">儲存此筆</button>
+                    <button type="button" class="chip-btn" onclick="toggleEditLog(${r}, false)">取消</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')
         : '<div style="margin-top:6px;color:var(--muted);">目前尚無互動紀錄</div>';
 
       document.getElementById('modal-body').innerHTML = `
@@ -1237,6 +1288,52 @@
         </div>
       `;
       document.getElementById('detail-modal').classList.add('open');
+    }
+
+    function toggleEditLog(rowIndex, forceOpen) {
+      const viewEl = document.getElementById(`log-view-${rowIndex}`);
+      const editEl = document.getElementById(`log-edit-${rowIndex}`);
+      if (!viewEl || !editEl) return;
+      const open = typeof forceOpen === 'boolean' ? forceOpen : editEl.classList.contains('hidden');
+      editEl.classList.toggle('hidden', !open);
+      viewEl.classList.toggle('hidden', open);
+    }
+
+    async function saveEditedLog(rowIndex, name) {
+      const statusEl = document.getElementById('modal-save-status');
+      statusEl.style.color = 'var(--muted)';
+      statusEl.textContent = '正在更新互動日誌...';
+
+      try {
+        const res = await fetch(FIXED_GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            code: state.code,
+            action: 'updateInteraction',
+            log: {
+              rowIndex,
+              name,
+              date: document.getElementById(`ed-date-${rowIndex}`).value.trim(),
+              method: document.getElementById(`ed-method-${rowIndex}`).value.trim(),
+              summary: document.getElementById(`ed-summary-${rowIndex}`).value.trim(),
+              feedback: document.getElementById(`ed-feedback-${rowIndex}`).value.trim(),
+              nextDate: document.getElementById(`ed-next-date-${rowIndex}`).value.trim(),
+              nextAction: document.getElementById(`ed-next-action-${rowIndex}`).value.trim()
+            }
+          })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || '更新失敗');
+
+        state.data = json.data;
+        renderAll();
+        openContactModal(name);
+        showToast('互動紀錄已更新');
+      } catch (err) {
+        statusEl.style.color = 'var(--danger)';
+        statusEl.textContent = err.message || '更新互動紀錄時發生錯誤';
+      }
     }
 
     async function saveContactDetailsFromModal() {
