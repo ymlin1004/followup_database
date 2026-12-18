@@ -87,7 +87,7 @@
     }
 
     .field {
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       text-align: left;
     }
 
@@ -101,7 +101,7 @@
 
     .field input, .field select, .field textarea {
       width: 100%;
-      padding: 12px 16px;
+      padding: 11px 14px;
       border: 1px solid var(--border);
       border-radius: 14px;
       font-size: 15px;
@@ -116,7 +116,7 @@
     }
 
     .field textarea {
-      min-height: 90px;
+      min-height: 82px;
       resize: vertical;
     }
 
@@ -179,7 +179,7 @@
     .btn-secondary {
       background: var(--primary-soft);
       color: var(--primary-dark);
-      padding: 10px 14px;
+      padding: 11px 14px;
       font-size: 13px;
       border-radius: 12px;
     }
@@ -817,6 +817,7 @@
     </nav>
   </div>
 
+  <!-- 詳情 Modal（支援修改身分／分級／階段＋核心動機／基本資料／下次跟進／下一步） -->
   <div id="detail-modal" class="modal-backdrop" onclick="closeModal(event)">
     <div class="modal-sheet" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
@@ -826,7 +827,7 @@
       <div id="modal-body"></div>
       <div id="modal-save-status" class="err-msg" style="margin-top:8px;"></div>
       <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px;">
-        <button id="save-contact-btn" type="button" class="btn btn-secondary" onclick="saveContactCategoryFromModal()">儲存身分／分級變更</button>
+        <button id="save-contact-btn" type="button" class="btn btn-secondary" onclick="saveContactDetailsFromModal()">儲存所有變更</button>
         <button type="button" class="btn btn-primary" onclick="quickLogForCurrentContact()">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
           為這位夥伴新增互動
@@ -1161,6 +1162,11 @@
       return list.map(opt => `<option value="${escapeHtml(opt)}" ${opt === currentVal ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('');
     }
 
+    function toDateInputValue(val) {
+      const m = String(val || '').match(/\d{4}-\d{2}-\d{2}/);
+      return m ? m[0] : '';
+    }
+
     function openContactModal(name) {
       const c = (state.data.contacts || []).find(item => item.name === name);
       if (!c) return;
@@ -1202,14 +1208,29 @@
           </div>
           <div style="margin-top:10px;color:var(--muted);">位階：${escapeHtml(c.rank || '-')} ｜ 切入點：${escapeHtml(c.entryPoint || '-')}</div>
         </div>
+
         <div class="modal-field-group">
-          <div><strong>核心動機：</strong>${escapeHtml(c.motivation || '-')}</div>
-          <div style="margin-top:4px;"><strong>基本資料：</strong>${escapeHtml(c.info || '-')}</div>
+          <div class="field">
+            <label for="modal-edit-motivation">核心動機</label>
+            <input id="modal-edit-motivation" type="text" value="${escapeHtml(c.motivation || '')}" placeholder="例如：變健康、增加被動收入" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="modal-edit-info">基本資料</label>
+            <textarea id="modal-edit-info" placeholder="家庭、工作、背景或補充備註...">${escapeHtml(c.info || '')}</textarea>
+          </div>
         </div>
+
         <div class="modal-field-group" style="background:#FFF5E9;border:1px solid #FFE3C2;">
-          <div><strong>下次跟進：</strong>${escapeHtml(c.nextDate || '未設定')}</div>
-          <div style="margin-top:4px;"><strong>下一步：</strong>${escapeHtml(c.nextAction || '-')}</div>
+          <div class="field">
+            <label for="modal-edit-next-date">下次跟進日</label>
+            <input id="modal-edit-next-date" type="date" value="${escapeHtml(toDateInputValue(c.nextDate))}" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="modal-edit-next-action">下一步行動</label>
+            <input id="modal-edit-next-action" type="text" value="${escapeHtml(c.nextAction || '')}" placeholder="例如：約線上對焦、提供產品資訊" />
+          </div>
         </div>
+
         <div style="margin-top:16px;">
           <div style="font-weight:700;font-size:14px;color:var(--text);margin-bottom:8px;">近期互動紀錄 (最多5筆)</div>
           ${logsHtml}
@@ -1218,13 +1239,21 @@
       document.getElementById('detail-modal').classList.add('open');
     }
 
-    async function saveContactCategoryFromModal() {
+    async function saveContactDetailsFromModal() {
       if (!state.selectedContact) return;
       const btn = document.getElementById('save-contact-btn');
       const statusEl = document.getElementById('modal-save-status');
-      const roleVal = document.getElementById('modal-edit-role').value;
-      const tierVal = document.getElementById('modal-edit-tier').value;
-      const stageVal = document.getElementById('modal-edit-stage').value;
+
+      const payloadContact = {
+        name: state.selectedContact.name,
+        role: document.getElementById('modal-edit-role').value,
+        tier: document.getElementById('modal-edit-tier').value,
+        stage: document.getElementById('modal-edit-stage').value,
+        motivation: document.getElementById('modal-edit-motivation').value.trim(),
+        info: document.getElementById('modal-edit-info').value.trim(),
+        nextDate: document.getElementById('modal-edit-next-date').value,
+        nextAction: document.getElementById('modal-edit-next-action').value.trim()
+      };
 
       btn.disabled = true;
       statusEl.style.color = 'var(--muted)';
@@ -1237,12 +1266,7 @@
           body: JSON.stringify({
             code: state.code,
             action: 'updateContact',
-            contact: {
-              name: state.selectedContact.name,
-              role: roleVal,
-              tier: tierVal,
-              stage: stageVal
-            }
+            contact: payloadContact
           })
         });
         const json = await res.json();
@@ -1255,7 +1279,7 @@
 
         statusEl.style.color = '#356A41';
         statusEl.textContent = '已同步更新「跟進總覽表」！';
-        showToast('分類已更新');
+        showToast('資料已更新');
       } catch (err) {
         statusEl.style.color = 'var(--danger)';
         statusEl.textContent = err.message || '更新時發生錯誤';
